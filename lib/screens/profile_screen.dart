@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/categories.dart';
+import '../services/api_service.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
@@ -20,6 +21,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   late final TextEditingController _dobC;
   late final TextEditingController _genderC;
   late final TextEditingController _phoneC;
+  bool _isSaving = false;
 
   @override
   void initState() {
@@ -80,7 +82,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void _save() {
+  Future<void> _save() async {
+    if (_isSaving) return;
+
     if (_fullNameC.text.trim().isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Full name cannot be empty')),
@@ -89,22 +93,43 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
 
     FocusScope.of(context).unfocus();
-    AppState.instance.updateProfile(
-      AppState.instance.currentUser!.copyWith(
-        fullName: _fullNameC.text.trim(),
-        email: _emailC.text.trim(),
-        dateOfBirth: _dobC.text.trim(),
-        gender: _genderC.text.trim(),
-        phone: _phoneC.text.trim(),
-      ),
-    );
-    setState(() {}); // refresh avatar
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Profile updated')));
+    setState(() => _isSaving = true);
+
+    try {
+      await AppState.instance.updateProfile(
+        AppState.instance.currentUser!.copyWith(
+          fullName: _fullNameC.text.trim(),
+          email: _emailC.text.trim(),
+          dateOfBirth: _dobC.text.trim(),
+          gender: _genderC.text.trim(),
+          phone: _phoneC.text.trim(),
+        ),
+      );
+      if (!mounted) return;
+      setState(() {}); // refresh avatar
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile updated')),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to update profile')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSaving = false);
+      }
+    }
   }
 
-  void _logout() {
-    AppState.instance.logout();
+  Future<void> _logout() async {
+    await AppState.instance.logout();
+    if (!mounted) return;
     Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
   }
 
@@ -139,12 +164,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _ProfileField(
             label: 'Date of Birth',
             controller: _dobC,
-            picker: _pickDob, // date picker, bukan ketik manual
+            picker: _pickDob,
           ),
           _ProfileField(
             label: 'Gender',
             controller: _genderC,
-            picker: _pickGender, // dialog pilihan
+            picker: _pickGender,
           ),
           _ProfileField(
             label: 'Phone',
@@ -152,12 +177,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
             keyboardType: TextInputType.phone,
           ),
           const SizedBox(height: 28),
-          PrimaryButton(text: 'SAVE CHANGES', onPressed: _save),
+          IgnorePointer(
+            ignoring: _isSaving,
+            child: PrimaryButton(
+              text: _isSaving ? 'SAVING...' : 'SAVE CHANGES',
+              onPressed: () {
+                _save();
+              },
+            ),
+          ),
           const SizedBox(height: 12),
           SizedBox(
             height: 46,
             child: OutlinedButton(
-              onPressed: _logout,
+              onPressed: _isSaving ? null : _logout,
               style: OutlinedButton.styleFrom(
                 foregroundColor: Colors.red,
                 side: const BorderSide(color: Colors.red),
@@ -179,7 +212,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 }
 
-/// Avatar bulat dengan huruf pertama nama (foto asli perlu package image_picker, nanti saja).
+/// Avatar bulat dengan huruf pertama nama.
 class _Avatar extends StatelessWidget {
   final String name;
 
@@ -223,8 +256,6 @@ class _Avatar extends StatelessWidget {
 }
 
 /// Satu baris data profile.
-/// - Biasa: tekan pensil untuk mengetik, tekan centang untuk selesai.
-/// - Kalau [picker] diisi (tanggal lahir, gender): tekan pensil / field untuk membuka picker.
 class _ProfileField extends StatefulWidget {
   final String label;
   final TextEditingController controller;

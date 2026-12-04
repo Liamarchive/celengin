@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../data/categories.dart';
 import '../models/transaction_model.dart';
+import '../services/api_service.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
@@ -40,6 +41,7 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
   bool _isIncome = true;
   String? _category;
   DateTime? _date;
+  bool _isSubmitting = false;
 
   bool get _isEditing => widget.transaction != null;
 
@@ -108,10 +110,13 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     }
   }
 
-  void _save() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _save() async {
+    if (!_formKey.currentState!.validate() || _isSubmitting) return;
+
+    setState(() => _isSubmitting = true);
 
     final newTransaction = TransactionModel(
+      id: widget.transaction?.id,
       category: _category!,
       amount: int.parse(_amountC.text.replaceAll('.', '')),
       isIncome: _isIncome,
@@ -119,22 +124,46 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
       description: _descC.text.trim(),
     );
 
-    if (_isEditing) {
-      AppState.instance.updateTransaction(widget.transaction!, newTransaction);
-    } else {
-      AppState.instance.addTransaction(newTransaction);
-    }
+    try {
+      if (_isEditing) {
+        await AppState.instance.updateTransaction(
+          widget.transaction!,
+          newTransaction,
+        );
+      } else {
+        await AppState.instance.addTransaction(newTransaction);
+      }
 
-    final messenger = ScaffoldMessenger.of(context);
-    Navigator.pop(context);
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(_isEditing ? 'Transaction updated' : 'Transaction saved'),
-      ),
-    );
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.pop(context);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            _isEditing ? 'Transaction updated' : 'Transaction saved',
+          ),
+        ),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to save transaction')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
   }
 
   Future<void> _delete() async {
+    if (_isSubmitting) return;
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -154,13 +183,31 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
     );
     if (confirmed != true || !mounted) return;
 
-    AppState.instance.deleteTransaction(widget.transaction!);
+    setState(() => _isSubmitting = true);
+    try {
+      await AppState.instance.deleteTransaction(widget.transaction!);
 
-    final messenger = ScaffoldMessenger.of(context);
-    Navigator.pop(context);
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Transaction deleted')),
-    );
+      if (!mounted) return;
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.pop(context);
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Transaction deleted')),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Failed to delete transaction')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
+    }
   }
 
   @override
@@ -178,7 +225,6 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
-
       body: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
         child: Form(
@@ -262,15 +308,22 @@ class _AddTransactionScreenState extends State<AddTransactionScreen> {
                 ),
               ),
               const SizedBox(height: 8),
-              PrimaryButton(text: 'SAVE TRANSACTION', onPressed: _save),
-
+              IgnorePointer(
+                ignoring: _isSubmitting,
+                child: PrimaryButton(
+                  text: _isSubmitting ? 'SAVING...' : 'SAVE TRANSACTION',
+                  onPressed: () {
+                    _save();
+                  },
+                ),
+              ),
               if (_isEditing) ...[
                 const SizedBox(height: 12),
                 SizedBox(
                   width: double.infinity,
                   height: 46,
                   child: OutlinedButton(
-                    onPressed: _delete,
+                    onPressed: _isSubmitting ? null : _delete,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.red,
                       side: const BorderSide(color: Colors.red),

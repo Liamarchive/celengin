@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 class TransactionModel {
+  final int? id; // dari database; null kalau belum disimpan
   final String category;
   final int amount; // selalu positif, jenisnya dilihat dari isIncome
   final bool isIncome;
@@ -8,12 +9,24 @@ class TransactionModel {
   final String description;
 
   const TransactionModel({
+    this.id,
     required this.category,
     required this.amount,
     required this.isIncome,
     required this.date,
     this.description = '',
   });
+
+  factory TransactionModel.fromJson(Map<String, dynamic> json) {
+    return TransactionModel(
+      id: json['id'] as int,
+      category: json['category'] as String,
+      amount: json['amount'] as int,
+      isIncome: json['is_income'] as bool,
+      date: DateTime.parse(json['date'] as String),
+      description: json['description'] as String? ?? '',
+    );
+  }
 
   IconData get icon {
     switch (category) {

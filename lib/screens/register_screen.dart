@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/user_model.dart';
+import '../services/api_service.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
 import '../utils/format.dart';
@@ -24,6 +25,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _passwordC = TextEditingController();
   final _confirmC = TextEditingController();
   String? _gender;
+  bool _isSubmitting = false;
 
   static const _border = Color(0xFF444444);
 
@@ -54,32 +56,43 @@ class _RegisterScreenState extends State<RegisterScreen> {
     }
   }
 
-  void _register() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _register() async {
+    if (!_formKey.currentState!.validate() || _isSubmitting) return;
 
-    final ok = AppState.instance.register(
-      UserModel(
-        username: _usernameC.text.trim(),
-        password: _passwordC.text,
-        fullName: _fullNameC.text.trim(),
-        email: _emailC.text.trim(),
-        dateOfBirth: _dobC.text,
-        gender: _gender!,
-        phone: _phoneC.text.trim(),
-      ),
-    );
-
-    final messenger = ScaffoldMessenger.of(context);
-    if (!ok) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Username already taken')),
+    setState(() => _isSubmitting = true);
+    try {
+      await AppState.instance.register(
+        UserModel(
+          username: _usernameC.text.trim(),
+          password: _passwordC.text,
+          fullName: _fullNameC.text.trim(),
+          email: _emailC.text.trim(),
+          dateOfBirth: _dobC.text.trim(),
+          gender: _gender!,
+          phone: _phoneC.text.trim(),
+        ),
       );
-      return;
+
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Registration successful, please login')),
+      );
+      Navigator.pushReplacementNamed(context, '/login');
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.message)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Terjadi kesalahan saat registrasi')),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isSubmitting = false);
+      }
     }
-    messenger.showSnackBar(
-      const SnackBar(content: Text('Registration successful, please login')),
-    );
-    Navigator.pushReplacementNamed(context, '/login');
   }
 
   @override
@@ -120,10 +133,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   borderColor: _border,
                   keyboardType: TextInputType.emailAddress,
                   validator: (v) {
-                    if (v == null || v.trim().isEmpty)
+                    if (v == null || v.trim().isEmpty) {
                       return 'Email is required';
-                    if (!v.contains('@') || !v.contains('.'))
+                    }
+                    if (!v.contains('@') || !v.contains('.')) {
                       return 'Invalid email';
+                    }
                     return null;
                   },
                 ),
@@ -196,7 +211,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       v != _passwordC.text ? 'Passwords do not match' : null,
                 ),
                 const SizedBox(height: 24),
-                PrimaryButton(text: 'REGISTER', onPressed: _register),
+                IgnorePointer(
+                  ignoring: _isSubmitting,
+                  child: PrimaryButton(
+                    text: _isSubmitting ? 'LOADING...' : 'REGISTER',
+                    onPressed: () {
+                      _register();
+                    },
+                  ),
+                ),
                 const SizedBox(height: 16),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.center,

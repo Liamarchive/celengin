@@ -1,123 +1,90 @@
 import 'package:flutter/foundation.dart';
 
-import '../data/dummy_data.dart';
 import '../models/transaction_model.dart';
 import '../models/user_model.dart';
+import '../services/api_service.dart';
 
+/// State global aplikasi. Data diambil dari database lewat ApiService.
+/// Semua method async melempar [ApiException] kalau gagal.
 class AppState extends ChangeNotifier {
-  AppState._() {
-    _users.add(dummyUser);
-    _transactionsByUser[_key(dummyUser.username)] = buildDummyTransactions();
-  }
-
+  AppState._();
   static final AppState instance = AppState._();
 
-  final List<UserModel> _users = [];
-  final Map<String, List<TransactionModel>> _transactionsByUser = {};
+  int? _userId; // id user di database (UserModel sengaja tidak punya id)
   UserModel? _currentUser;
-
-  static String _key(String username) => username.trim().toLowerCase();
-
-  static bool _sameDay(DateTime a, DateTime b) =>
-      a.year == b.year && a.month == b.month && a.day == b.day;
-
-  // ---------- User ----------
+  List<TransactionModel> _transactions = [];
 
   UserModel? get currentUser => _currentUser;
 
-  bool login(String username, String password) {
-    for (final user in _users) {
-      if (_key(user.username) == _key(username) && user.password == password) {
-        _currentUser = user;
-        notifyListeners();
-        return true;
-      }
-    }
-    return false;
+  /// Urutan dari server: tanggal terbaru dulu.
+  List<TransactionModel> get transactions => List.unmodifiable(_transactions);
+
+  int get balance => _transactions.fold(
+        0,
+        (sum, t) => t.isIncome ? sum + t.amount : sum - t.amount,
+      );
+
+  bool _isToday(DateTime d) {
+    final n = DateTime.now();
+    return d.year == n.year && d.month == n.month && d.day == n.day;
   }
 
-  void logout() {
-    _currentUser = null;
+  int get todayIncome => _transactions
+      .where((t) => t.isIncome && _isToday(t.date))
+      .fold(0, (sum, t) => sum + t.amount);
+
+  int get todayExpense => _transactions
+      .where((t) => !t.isIncome && _isToday(t.date))
+      .fold(0, (sum, t) => sum + t.amount);
+
+  // ------------------------- AUTH -------------------------
+
+  Future<void> login(String username, String password) async {
+    final result = await ApiService.login(username, password);
+    final list = await ApiService.fetchTransactions(result.id);
+    _userId = result.id;
+    _currentUser = result.user;
+    _transactions = list;
     notifyListeners();
   }
 
-  bool register(UserModel user) {
-    if (_users.any((u) => _key(u.username) == _key(user.username)))
-      return false;
-    _users.add(user);
-    _transactionsByUser[_key(user.username)] = [];
-    return true;
+  Future<void> register(UserModel user) => ApiService.register(user);
+
+  Future<void> logout() async {
+    _userId = null;
+    _currentUser = null;
+    _transactions = [];
+    notifyListeners();
   }
 
-  void updateProfile(UserModel updated) {
-    final index = _users.indexWhere(
-      (u) => _key(u.username) == _key(updated.username),
-    );
-    if (index == -1) return;
-    _users[index] = updated;
+  Future<void> updateProfile(UserModel updated) async {
+    await ApiService.updateProfile(_userId!, updated);
     _currentUser = updated;
     notifyListeners();
   }
 
-  // ---------- Transaksi ----------
+  // ----------------------- TRANSAKSI -----------------------
 
-  List<TransactionModel>? get _currentList {
-    final user = _currentUser;
-    if (user == null) return null;
-    return _transactionsByUser[_key(user.username)];
-  }
-
-  List<TransactionModel> get transactions =>
-      List.unmodifiable(_currentList ?? const <TransactionModel>[]);
-
-  void _insertSorted(
-    List<TransactionModel> list,
-    TransactionModel transaction,
-  ) {
-    final index = list.indexWhere((t) => !t.date.isAfter(transaction.date));
-    list.insert(index == -1 ? list.length : index, transaction);
-  }
-
-  void addTransaction(TransactionModel transaction) {
-    final list = _currentList;
-    if (list == null) return;
-    _insertSorted(list, transaction);
+  Future<void> _reload() async {
+    _transactions = await ApiService.fetchTransactions(_userId!);
     notifyListeners();
   }
 
-  void updateTransaction(TransactionModel old, TransactionModel updated) {
-    final list = _currentList;
-    if (list == null) return;
-    final index = list.indexOf(old);
-    if (index == -1) return;
-
-    if (_sameDay(old.date, updated.date)) {
-      list[index] = updated;
-    } else {
-      list.removeAt(index);
-      _insertSorted(list, updated);
-    }
-    notifyListeners();
+  Future<void> addTransaction(TransactionModel t) async {
+    await ApiService.addTransaction(_userId!, t);
+    await _reload();
   }
 
-  void deleteTransaction(TransactionModel transaction) {
-    final list = _currentList;
-    if (list == null) return;
-    if (list.remove(transaction)) notifyListeners();
+  Future<void> updateTransaction(
+    TransactionModel old,
+    TransactionModel updated,
+  ) async {
+    await ApiService.updateTransaction(_userId!, old.id!, updated);
+    await _reload();
   }
 
-  int _sum({required bool income, bool onlyToday = false}) {
-    final now = DateTime.now();
-    int total = 0;
-    for (final t in transactions) {
-      if (t.isIncome != income) continue;
-      if (onlyToday && !_sameDay(t.date, now)) continue;
-      total += t.amount;
-    }
-    return total;
+  Future<void> deleteTransaction(TransactionModel t) async {
+    await ApiService.deleteTransaction(_userId!, t.id!);
+    await _reload();
   }
-
-  int get balance => _sum(income: true) - _sum(income: false);
-  int get todayIncome => _sum(income: true, onlyToday: true);
-  int get todayExpense => _sum(income: false, onlyToday: true);
 }
