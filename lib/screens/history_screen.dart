@@ -102,10 +102,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
                             color: Colors.red,
                             fontSize: 11,
                             fontWeight: FontWeight.bold,
-                          ),
+                          )
                         ),
-                      )
-                    : ListView.builder(
+                      ) 
+                      : ListView.builder(
                         padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                         itemCount: filtered.length,
                         itemBuilder: (context, i) {
