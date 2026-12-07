@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../data/categories.dart';
 import '../models/transaction_model.dart';
 import '../models/user_model.dart';
 import '../services/api_service.dart';
@@ -36,6 +37,23 @@ class AppState extends ChangeNotifier {
   int get todayExpense => _transactions
       .where((t) => !t.isIncome && _isToday(t.date))
       .fold(0, (sum, t) => sum + t.amount);
+
+  /// Total hari ini per kategori, urutannya sama dengan [incomeCategories] /
+  /// [expenseCategories] (dipakai gauge di Home). Kategori yang tidak dikenal
+  /// dihitung sebagai 'Others'.
+  List<int> todayTotalsByCategory({required bool isIncome}) {
+    final categories = isIncome ? incomeCategories : expenseCategories;
+    final othersIndex = categories.indexOf(othersCategory);
+    final totals = List<int>.filled(categories.length, 0);
+
+    for (final t in _transactions) {
+      if (t.isIncome != isIncome || !_isToday(t.date)) continue;
+      var i = categories.indexOf(t.category);
+      if (i < 0) i = othersIndex;
+      totals[i] += t.amount;
+    }
+    return totals;
+  }
 
   // ------------------------- AUTH -------------------------
 
