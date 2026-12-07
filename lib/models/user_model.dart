@@ -17,6 +17,30 @@ class UserModel {
     required this.phone,
   });
 
+  // Ubah dari format DB ('Laki-laki'/'Perempuan') ke tampilan UI ('Male'/'Female')
+  String get displayGender {
+    switch (gender) {
+      case 'Laki-laki':
+        return 'Male';
+      case 'Perempuan':
+        return 'Female';
+      default:
+        return gender;
+    }
+  }
+
+  // Ubah dari pilihan UI ('Male'/'Female') ke format DB ('Laki-laki'/'Perempuan')
+  static String toDbGender(String displayGender) {
+    switch (displayGender) {
+      case 'Male':
+        return 'Laki-laki';
+      case 'Female':
+        return 'Perempuan';
+      default:
+        return displayGender;
+    }
+  }
+
   UserModel copyWith({
     String? fullName,
     String? email,

@@ -68,7 +68,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
           fullName: _fullNameC.text.trim(),
           email: _emailC.text.trim(),
           dateOfBirth: _dobC.text.trim(),
-          gender: _gender!,
+          gender: UserModel.toDbGender(_gender!),
           phone: _phoneC.text.trim(),
         ),
       );
@@ -167,12 +167,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   style: const TextStyle(fontSize: 13, color: Colors.black87),
                   items: const [
                     DropdownMenuItem(
-                      value: 'Laki-laki',
-                      child: Text('Laki-laki'),
+                      value: 'Male',
+                      child: Text('Male'),
                     ),
                     DropdownMenuItem(
-                      value: 'Perempuan',
-                      child: Text('Perempuan'),
+                      value: 'Female',
+                      child: Text('Female'),
                     ),
                   ],
                   onChanged: (v) => setState(() => _gender = v),
