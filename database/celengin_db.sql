@@ -30,7 +30,7 @@ SET time_zone = "+00:00";
 CREATE TABLE `transactions` (
   `id` int(11) NOT NULL,
   `user_id` int(11) NOT NULL,
-  `category` enum('Housing & Utilities','Food & Dining','Transport','Entertainment','Salary','Investment') NOT NULL,
+  `category` enum('Housing & Utilities','Food & Dining','Transport','Entertainment','Salary','Investment','Others') NOT NULL,
   `amount` int(11) NOT NULL CHECK (`amount` > 0),
   `is_income` tinyint(1) NOT NULL,
   `date` date NOT NULL,
