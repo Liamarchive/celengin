@@ -136,8 +136,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
+      bottom: false, // padding bawah diatur di ListView (ada nav bar)
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
+        padding: const EdgeInsets.fromLTRB(
+          24,
+          16,
+          24,
+          24 + AppLayout.bottomNavHeight,
+        ),
         children: [
           const Center(
             child: Text(
