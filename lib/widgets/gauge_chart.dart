@@ -1,24 +1,28 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:flutter/material.dart';
 
 import '../theme/app_theme.dart';
 
+/// Gauge setengah lingkaran. Tiap segmen = satu kategori, lebarnya sesuai
+/// porsi kategori itu dari total. [values] dan [colors] harus sama panjang
+/// dan sama urutannya. Kalau semua nilai 0, yang digambar track kosong.
 class GaugeChart extends StatelessWidget {
-  final double value;
+  final List<int> values;
   final List<Color> colors;
   final IconData icon;
   final String label;
   final String amountText;
 
-  const GaugeChart({
+  GaugeChart({
     super.key,
-    required this.value,
+    required this.values,
     required this.colors,
     required this.icon,
     required this.label,
     required this.amountText,
-  });
+  }) : assert(values.length == colors.length);
 
   @override
   Widget build(BuildContext context) {
@@ -31,7 +35,7 @@ class GaugeChart extends StatelessWidget {
           child: Stack(
             children: [
               Positioned.fill(
-                child: CustomPaint(painter: _GaugePainter(value, colors)),
+                child: CustomPaint(painter: _GaugePainter(values, colors)),
               ),
               Positioned(
                 left: 22,
@@ -73,15 +77,15 @@ class GaugeChart extends StatelessWidget {
 }
 
 class _GaugePainter extends CustomPainter {
-  final double value;
+  final List<int> values;
   final List<Color> colors;
 
-  _GaugePainter(this.value, this.colors);
+  _GaugePainter(this.values, this.colors);
 
   @override
   void paint(Canvas canvas, Size size) {
     const stroke = 18.0;
-    const gap = 0.04;
+    const gap = 0.04; // celah antar segmen (radian)
     final radius = (size.width - stroke) / 2;
     final center = Offset(size.width / 2, size.height);
     final rect = Rect.fromCircle(center: center, radius: radius);
@@ -91,24 +95,34 @@ class _GaugePainter extends CustomPainter {
       ..strokeWidth = stroke
       ..strokeCap = StrokeCap.butt;
 
-    void arc(double start, double sweep, Color color) {
-      if (sweep <= 0) return;
-      paint.color = color;
+    final total = values.fold<int>(0, (sum, v) => sum + v);
+
+    // Belum ada data: gambar track kosong.
+    if (total <= 0) {
+      paint.color = AppColors.gaugeTrack;
+      canvas.drawArc(rect, math.pi, math.pi, false, paint);
+      return;
+    }
+
+    // Hanya kategori yang punya nilai yang digambar. Celah cuma ada di
+    // antara dua segmen yang tampil, jadi total sapuan selalu pas setengah
+    // lingkaran dan segmen kecil tidak hilang tertelan celah.
+    final visible = [
+      for (var i = 0; i < values.length; i++)
+        if (values[i] > 0) i,
+    ];
+    final available = math.pi - gap * (visible.length - 1);
+
+    var start = math.pi;
+    for (final i in visible) {
+      final sweep = available * values[i] / total;
+      paint.color = colors[i];
       canvas.drawArc(rect, start, sweep, false, paint);
+      start += sweep + gap;
     }
-
-    final v = value.clamp(0.0, 1.0);
-    final segment = (math.pi * v) / colors.length;
-    double start = math.pi;
-
-    for (final c in colors) {
-      arc(start, segment - gap, c);
-      start += segment;
-    }
-    arc(start, math.pi * (1 - v) - gap, AppColors.gaugeTrack);
   }
 
   @override
   bool shouldRepaint(covariant _GaugePainter old) =>
-      old.value != value || old.colors != colors;
+      !listEquals(old.values, values) || !listEquals(old.colors, colors);
 }

@@ -42,6 +42,8 @@ class TransactionModel {
         return Icons.movie_rounded;
       case 'Investment':
         return Icons.trending_up_rounded;
+      case 'Others':
+        return Icons.more_horiz_rounded;
       default:
         return Icons.category_rounded;
     }
