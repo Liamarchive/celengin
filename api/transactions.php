@@ -14,8 +14,8 @@ function transaction_fields(array $data): array
     $description = $data['description'] ?? '';
 
     $allowed = $isIncome === true
-        ? ['Salary', 'Investment', 'Others']
-        : ['Housing & Utilities', 'Food & Dining', 'Transport', 'Entertainment', 'Others'];
+        ? ['Salary', 'Investment']
+        : ['Housing & Utilities', 'Food & Dining', 'Transport', 'Entertainment'];
 
     if (!is_bool($isIncome)
         || !in_array($category, $allowed, true)

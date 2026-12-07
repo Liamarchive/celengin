@@ -23,7 +23,6 @@ class _HistoryScreenState extends State<HistoryScreen> {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      bottom: false, // padding bawah diatur di list (ada nav bar)
       child: ListenableBuilder(
         listenable: AppState.instance,
         builder: (context, _) {
@@ -96,28 +95,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
               const SizedBox(height: 12),
               Expanded(
                 child: filtered.isEmpty
-                    ? const Padding(
-                        padding: EdgeInsets.only(
-                          bottom: AppLayout.bottomNavHeight,
+                    ? const Center(
+                        child: Text(
+                          'No transaction found',
+                          style: TextStyle(
+                            color: Colors.red,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                          )
                         ),
-                        child: Center(
-                          child: Text(
-                            'No transaction found',
-                            style: TextStyle(
-                              color: Colors.red,
-                              fontSize: 11,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      )
-                    : ListView.builder(
-                        padding: const EdgeInsets.fromLTRB(
-                          16,
-                          0,
-                          16,
-                          24 + AppLayout.bottomNavHeight,
-                        ),
+                      ) 
+                      : ListView.builder(
+                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
                         itemCount: filtered.length,
                         itemBuilder: (context, i) {
                           final t = filtered[i];

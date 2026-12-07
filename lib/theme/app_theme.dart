@@ -14,35 +14,20 @@ class AppColors {
   static const Color expenseButton = Color(0xFFD91414);
   static const Color inactive = Color(0xFFC4C4C4);
 
-  // Warna segmen gauge. Urutannya HARUS sama dengan incomeCategories /
-  // expenseCategories (data/categories.dart): satu warna per kategori,
-  // dan yang terakhir ('Others') abu-abu.
-  static const Color gaugeOthers = Color(0xFF9E9E9E);
+  // 3 warna segmen gauge
   static const List<Color> incomeGauge = [
-    Color(0xFF1F7A1F), // Salary
-    Color(0xFF6FE06F), // Investment
-    gaugeOthers, // Others
+    Color(0xFF1F7A1F),
+    Color(0xFF3CB43C),
+    Color(0xFF85FF85),
   ];
   static const List<Color> expenseGauge = [
-    Color(0xFF6B0F0F), // Housing & Utilities
-    Color(0xFFD91414), // Food & Dining
-    Color(0xFFFF6B6B), // Transport
-    Color(0xFFFFB3B3), // Entertainment
-    gaugeOthers, // Others
+    Color(0xFF6B0F0F),
+    Color(0xFFD91414),
+    Color(0xFFFF9C9C),
   ];
-  // Gauge kosong (belum ada transaksi hari ini). Sengaja lebih terang
-  // dari gaugeOthers supaya "kosong" beda dengan "Others".
-  static const Color gaugeTrack = Color(0xFFE0E0E0);
+  static const Color gaugeTrack = Color(0xFFB0B0B0);
 
   static const Color link = Color(0xFF3D1FD6);
-}
-
-/// Ukuran layout yang dipakai bersama beberapa layar.
-class AppLayout {
-  /// Tinggi bottom navigation bar di MainShell. Layar di dalam shell
-  /// menambahkan padding bawah sebesar ini ke konten yang di-scroll supaya
-  /// item terakhir tidak tertutup nav bar.
-  static const double bottomNavHeight = 88;
 }
 
 class AppTheme {

@@ -41,13 +41,12 @@ class _MainShellState extends State<MainShell> {
       },
       child: Scaffold(
         extendBody: true,
-        // Body sengaja memanjang sampai ke bawah layar (extendBody) dan
-        // TIDAK dibungkus padding, supaya konten tidak terpotong garis di
-        // atas nav bar. Tiap layar memberi padding bawah sendiri
-        // (AppLayout.bottomNavHeight) agar item terakhir tetap bisa dijangkau.
-        body: _buildBody(),
+        body: Padding(
+          padding: const EdgeInsets.only(bottom: 72),
+          child: _buildBody(),
+        ),
         bottomNavigationBar: SizedBox(
-          height: AppLayout.bottomNavHeight,
+          height: 88,
           child: Stack(
             alignment: Alignment.bottomCenter,
             clipBehavior: Clip.none,

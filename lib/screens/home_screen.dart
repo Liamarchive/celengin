@@ -7,9 +7,6 @@ import '../widgets/gauge_chart.dart';
 import '../widgets/transaction_tile.dart';
 import 'add_transaction_screen.dart';
 
-/// Jumlah transaksi terbaru di Home. Sisanya lewat "See all" (History).
-const int _homeTransactionLimit = 10;
-
 class HomeScreen extends StatelessWidget {
   final VoidCallback onSeeAll;
 
@@ -25,21 +22,17 @@ class HomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      bottom: false, // padding bawah diatur di ListView (ada nav bar)
       child: ListenableBuilder(
         listenable: AppState.instance,
         builder: (context, _) {
           final state = AppState.instance;
-          final recent =
-              state.transactions.take(_homeTransactionLimit).toList();
+          final recent = state.transactions.take(5).toList();
+          final income = state.todayIncome;
+          final expense = state.todayExpense;
+          final total = income + expense;
 
           return ListView(
-            padding: const EdgeInsets.fromLTRB(
-              16,
-              16,
-              16,
-              24 + AppLayout.bottomNavHeight,
-            ),
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
             children: [
               Text(_greeting(), style: const TextStyle(fontSize: 13)),
               Text(
@@ -61,18 +54,18 @@ class HomeScreen extends StatelessWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceAround,
                 children: [
                   GaugeChart(
-                    values: state.todayTotalsByCategory(isIncome: true),
+                    value: total == 0 ? 0 : income / total,
                     colors: AppColors.incomeGauge,
                     icon: Icons.arrow_downward,
                     label: 'Income',
-                    amountText: formatRupiah(state.todayIncome),
+                    amountText: formatRupiah(income),
                   ),
                   GaugeChart(
-                    values: state.todayTotalsByCategory(isIncome: false),
+                    value: total == 0 ? 0 : expense / total,
                     colors: AppColors.expenseGauge,
                     icon: Icons.arrow_upward,
                     label: 'Expense',
-                    amountText: formatRupiah(state.todayExpense),
+                    amountText: formatRupiah(expense),
                   ),
                 ],
               ),
