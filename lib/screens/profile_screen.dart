@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/categories.dart';
+import '../models/user_model.dart';
 import '../services/api_service.dart';
 import '../state/app_state.dart';
 import '../theme/app_theme.dart';
@@ -31,7 +31,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _fullNameC = TextEditingController(text: user.fullName);
     _emailC = TextEditingController(text: user.email);
     _dobC = TextEditingController(text: user.dateOfBirth);
-    _genderC = TextEditingController(text: user.gender);
+    _genderC = TextEditingController(text: user.displayGender);
     _phoneC = TextEditingController(text: user.phone);
   }
 
@@ -58,11 +58,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   /// Dialog pilihan gender.
   Future<String?> _pickGender() {
+    const options = ['Male', 'Female'];
     return showDialog<String>(
       context: context,
       builder: (dialogContext) => SimpleDialog(
         title: const Text('Select gender', style: TextStyle(fontSize: 16)),
-        children: genderOptions
+        children: options
             .map(
               (g) => SimpleDialogOption(
                 onPressed: () => Navigator.pop(dialogContext, g),
@@ -101,7 +102,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           fullName: _fullNameC.text.trim(),
           email: _emailC.text.trim(),
           dateOfBirth: _dobC.text.trim(),
-          gender: _genderC.text.trim(),
+          gender: UserModel.toDbGender(_genderC.text.trim()),
           phone: _phoneC.text.trim(),
         ),
       );
@@ -136,14 +137,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return SafeArea(
-      bottom: false, // padding bawah diatur di ListView (ada nav bar)
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(
-          24,
-          16,
-          24,
-          24 + AppLayout.bottomNavHeight,
-        ),
+        padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
         children: [
           const Center(
             child: Text(
