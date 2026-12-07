@@ -229,34 +229,17 @@ class _Avatar extends StatelessWidget {
     final trimmed = name.trim();
     final initial = trimmed.isEmpty ? '?' : trimmed[0].toUpperCase();
 
-    return Stack(
-      children: [
-        CircleAvatar(
-          radius: 44,
-          backgroundColor: AppColors.primary,
-          child: Text(
-            initial,
-            style: const TextStyle(
-              fontSize: 34,
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+    return CircleAvatar(
+      radius: 44,
+      backgroundColor: AppColors.primary,
+      child: Text(
+        initial,
+        style: const TextStyle(
+          fontSize: 34,
+          color: Colors.white,
+          fontWeight: FontWeight.bold,
         ),
-        Positioned(
-          right: 0,
-          bottom: 0,
-          child: Container(
-            padding: const EdgeInsets.all(5),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-              border: Border.all(color: AppColors.primary),
-            ),
-            child: const Icon(Icons.edit, size: 13, color: AppColors.primary),
-          ),
-        ),
-      ],
+      ),
     );
   }
 }
